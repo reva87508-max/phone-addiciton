@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smartphone Usage & Addiction Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #141728;
+    --surface2: #1a1f35;
+    --border: rgba(255,255,255,0.07);
+    --accent1: #6c63ff;
+    --accent2: #ff6584;
+    --accent3: #43e97b;
+    --accent4: #f9ca24;
+    --accent5: #00d2ff;
+    --text: #e8eaf6;
+    --muted: #6b7280;
+    --card-glow: rgba(108,99,255,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(20,23,40,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-text span { color: var(--accent1); }
+
+  .header-meta {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(67,233,123,0.1);
+    border: 1px solid rgba(67,233,123,0.25);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--accent3);
+    font-weight: 500;
+  }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* MAIN GRID */
+  main {
+    padding: 24px 32px 48px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 14px;
+    margin-top: 28px;
+  }
+
+  /* KPI ROW */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 4px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 18px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px var(--card-glow);
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .kpi-card.c1::before { background: linear-gradient(90deg, var(--accent1), #a78bfa); }
+  .kpi-card.c2::before { background: linear-gradient(90deg, var(--accent2), #fbbf24); }
+  .kpi-card.c3::before { background: linear-gradient(90deg, var(--accent3), var(--accent5)); }
+  .kpi-card.c4::before { background: linear-gradient(90deg, var(--accent4), var(--accent2)); }
+  .kpi-card.c5::before { background: linear-gradient(90deg, var(--accent5), var(--accent1)); }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-card.c1 .kpi-value { color: var(--accent1); }
+  .kpi-card.c2 .kpi-value { color: var(--accent2); }
+  .kpi-card.c3 .kpi-value { color: var(--accent3); }
+  .kpi-card.c4 .kpi-value { color: var(--accent4); }
+  .kpi-card.c5 .kpi-value { color: var(--accent5); }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .kpi-icon {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    font-size: 28px;
+    opacity: 0.12;
+  }
+
+  /* CHARTS GRID */
+  .charts-row {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 4px;
+  }
+
+  .charts-row.col-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .charts-row.col-2-1 { grid-template-columns: 2fr 1fr; }
+  .charts-row.col-1-2 { grid-template-columns: 1fr 2fr; }
+  .charts-row.col-2 { grid-template-columns: 1fr 1fr; }
+  .charts-row.col-3-2 { grid-template-columns: 3fr 2fr; }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+
+  .chart-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+
+  .chart-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .chip {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .chip-purple { background: rgba(108,99,255,0.15); color: var(--accent1); border: 1px solid rgba(108,99,255,0.25); }
+  .chip-pink   { background: rgba(255,101,132,0.15); color: var(--accent2); border: 1px solid rgba(255,101,132,0.25); }
+  .chip-green  { background: rgba(67,233,123,0.15); color: var(--accent3); border: 1px solid rgba(67,233,123,0.25); }
+  .chip-yellow { background: rgba(249,202,36,0.15); color: var(--accent4); border: 1px solid rgba(249,202,36,0.25); }
+  .chip-blue   { background: rgba(0,210,255,0.15); color: var(--accent5); border: 1px solid rgba(0,210,255,0.25); }
+
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { display: block; }
+
+  /* PROGRESS BARS */
+  .bar-list { display: flex; flex-direction: column; gap: 14px; }
+
+  .bar-item { }
+  .bar-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+  .bar-label { color: var(--text); font-weight: 500; }
+  .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-track { height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+
+  /* DONUT LEGEND */
+  .donut-legend { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { color: var(--text); flex: 1; }
+  .legend-val { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* HEATMAP */
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 80px repeat(3, 1fr);
+    gap: 3px;
+    font-size: 11px;
+  }
+
+  .hm-cell {
+    height: 38px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 11px;
+    transition: transform 0.15s;
+  }
+
+  .hm-cell:hover { transform: scale(1.05); z-index: 1; }
+  .hm-header { background: transparent; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .hm-label { background: transparent; color: var(--text); font-size: 12px; font-weight: 500; justify-content: flex-start; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .charts-row.col-3 { grid-template-columns: 1fr 1fr; }
+    .charts-row.col-2-1, .charts-row.col-1-2, .charts-row.col-3-2 { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 700px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .charts-row { grid-template-columns: 1fr !important; }
+    main { padding: 16px; }
+    header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📱</div>
+    <div>
+      <div class="logo-text">Phone<span>Analytics</span></div>
+      <div style="font-size:11px;color:var(--muted)">Smartphone Usage & Addiction</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="header-badge"><div class="dot"></div>7,500 Records</div>
+    <div class="header-meta">Dataset Overview<br>n = 7,500 users · Age 18–35</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- KPI SECTION -->
+  <div class="section-title">Key Metrics</div>
+  <div class="kpi-grid">
+    <div class="kpi-card c1">
+      <div class="kpi-label">Total Users</div>
+      <div class="kpi-value">7,500</div>
+      <div class="kpi-sub">Balanced across genders</div>
+      <div class="kpi-icon">👥</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-label">Avg Screen Time</div>
+      <div class="kpi-value">7.5h</div>
+      <div class="kpi-sub">Per day · Range 3–12h</div>
+      <div class="kpi-icon">⏱️</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-label">Addiction Rate</div>
+      <div class="kpi-value">70.8%</div>
+      <div class="kpi-sub">5,308 of 7,500 users</div>
+      <div class="kpi-icon">📊</div>
+    </div>
+    <div class="kpi-card c4">
+      <div class="kpi-label">Avg Notifications</div>
+      <div class="kpi-value">134</div>
+      <div class="kpi-sub">Per day per user</div>
+      <div class="kpi-icon">🔔</div>
+    </div>
+    <div class="kpi-card c5">
+      <div class="kpi-label">Avg Sleep</div>
+      <div class="kpi-value">6.74h</div>
+      <div class="kpi-sub">Recommended: 8h</div>
+      <div class="kpi-icon">😴</div>
+    </div>
+  </div>
+
+  <!-- ROW 1 -->
+  <div class="section-title">Usage Patterns</div>
+  <div class="charts-row col-3">
+
+    <!-- Screen Time Distribution (Bar) -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Screen Time Distribution</div>
+          <div class="chart-subtitle">Daily hours bucketed across all users</div>
+        </div>
+        <span class="chip chip-purple">n=7,500</span>
+      </div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="screenTimeDist"></canvas>
+      </div>
+    </div>
+
+    <!-- App Usage Breakdown (Donut) -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Daily Time Allocation</div>
+          <div class="chart-subtitle">Average hours per activity</div>
+        </div>
+        <span class="chip chip-blue">Avg/day</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center">
+        <div class="chart-wrap" style="height:160px">
+          <canvas id="timeDonut"></canvas>
+        </div>
+        <div class="donut-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent1)"></div><span class="legend-name">Social Media</span><span class="legend-val">3.27h</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div><span class="legend-name">Work / Study</span><span class="legend-val">3.24h</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div><span class="legend-name">Gaming</span><span class="legend-val">2.01h</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent4)"></div><span class="legend-name">Other Use</span><span class="legend-val">0.97h</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gender Distribution -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Gender Split</div>
+          <div class="chart-subtitle">User demographics breakdown</div>
+        </div>
+        <span class="chip chip-pink">3 groups</span>
+      </div>
+      <div class="chart-wrap" style="height:160px">
+        <canvas id="genderChart"></canvas>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:12px;font-size:11px;color:var(--muted)">
+        <span>🟣 Male 34.0%</span>
+        <span>🔴 Female 32.8%</span>
+        <span>🟢 Other 33.1%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="section-title">Addiction Analysis</div>
+  <div class="charts-row col-3-2">
+
+    <!-- Stress × Addiction Heatmap -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Addiction Level by Stress</div>
+          <div class="chart-subtitle">User counts across stress & addiction categories</div>
+        </div>
+        <span class="chip chip-pink">Heatmap</span>
+      </div>
+      <div style="margin-top:4px">
+        <div class="heatmap-grid">
+          <div class="hm-cell hm-header"></div>
+          <div class="hm-cell hm-header">Mild</div>
+          <div class="hm-cell hm-header">Moderate</div>
+          <div class="hm-cell hm-header">Severe</div>
+
+          <div class="hm-cell hm-label">Low Stress</div>
+          <div class="hm-cell" style="background:rgba(108,99,255,0.25);color:var(--accent1)">472</div>
+          <div class="hm-cell" style="background:rgba(108,99,255,0.45);color:#c4b5fd">958</div>
+          <div class="hm-cell" style="background:rgba(108,99,255,0.42);color:#c4b5fd">824</div>
+
+          <div class="hm-cell hm-label">Med Stress</div>
+          <div class="hm-cell" style="background:rgba(255,101,132,0.22);color:var(--accent2)">431</div>
+          <div class="hm-cell" style="background:rgba(255,101,132,0.42);color:#fca5a5">947</div>
+          <div class="hm-cell" style="background:rgba(255,101,132,0.38);color:#fca5a5">778</div>
+
+          <div class="hm-cell hm-label">High Stress</div>
+          <div class="hm-cell" style="background:rgba(249,202,36,0.2);color:var(--accent4)">470</div>
+          <div class="hm-cell" style="background:rgba(249,202,36,0.45);color:#fef08a">969</div>
+          <div class="hm-cell" style="background:rgba(249,202,36,0.6);color:#fef08a">832</div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:20px;font-size:11px;color:var(--muted)">
+          <span>💡 Moderate addiction is most common across all stress levels</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Addiction Level Donut -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Addiction Severity</div>
+          <div class="chart-subtitle">Overall population split</div>
+        </div>
+        <span class="chip chip-yellow">3 levels</span>
+      </div>
+      <div class="chart-wrap" style="height:170px">
+        <canvas id="addictionDonut"></canvas>
+      </div>
+      <div class="donut-legend" style="margin-top:12px">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div><span class="legend-name">Severe</span><span class="legend-val">2,434 (32.5%)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent4)"></div><span class="legend-name">Moderate</span><span class="legend-val">2,874 (38.3%)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div><span class="legend-name">Mild</span><span class="legend-val">1,373 (18.3%)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3 -->
+  <div class="section-title">Usage by Demographics</div>
+  <div class="charts-row col-2">
+
+    <!-- Screen time by age group (bar) -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Avg Screen Time by Age Group</div>
+          <div class="chart-subtitle">Hours per day · Age 18–35</div>
+        </div>
+        <span class="chip chip-blue">Age groups</span>
+      </div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="ageChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Addiction rate by gender (horizontal bar) -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Addiction Rate by Gender</div>
+          <div class="chart-subtitle">% of addicted users per gender</div>
+        </div>
+        <span class="chip chip-purple">% addicted</span>
+      </div>
+      <div style="margin-top:12px">
+        <div class="bar-list">
+          <div class="bar-item">
+            <div class="bar-header">
+              <span class="bar-label">Male</span>
+              <span class="bar-value">72.2%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:72.2%;background:linear-gradient(90deg,var(--accent1),#a78bfa)"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-header">
+              <span class="bar-label">Female</span>
+              <span class="bar-value">70.2%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:70.2%;background:linear-gradient(90deg,var(--accent2),#fbbf24)"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-header">
+              <span class="bar-label">Other</span>
+              <span class="bar-value">69.8%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:69.8%;background:linear-gradient(90deg,var(--accent3),var(--accent5))"></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:28px">
+          <div class="chart-title" style="font-size:12px;margin-bottom:10px">Avg Screen Time by Gender (hrs/day)</div>
+          <div class="bar-list">
+            <div class="bar-item">
+              <div class="bar-header"><span class="bar-label">Male</span><span class="bar-value">7.56h</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:63%;background:linear-gradient(90deg,var(--accent1),#a78bfa)"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-header"><span class="bar-label">Other</span><span class="bar-value">7.49h</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:62.4%;background:linear-gradient(90deg,var(--accent3),var(--accent5))"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-header"><span class="bar-label">Female</span><span class="bar-value">7.45h</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:62%;background:linear-gradient(90deg,var(--accent2),#fbbf24)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4 -->
+  <div class="section-title">Behavioral Indicators</div>
+  <div class="charts-row col-3">
+
+    <!-- Stress Level Distribution -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Stress Level Distribution</div>
+          <div class="chart-subtitle">Self-reported stress across users</div>
+        </div>
+        <span class="chip chip-pink">3 levels</span>
+      </div>
+      <div class="chart-wrap" style="height:190px">
+        <canvas id="stressChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Academic impact -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Academic/Work Impact</div>
+          <div class="chart-subtitle">Smartphone effect on productivity</div>
+        </div>
+        <span class="chip chip-yellow">Yes / No</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:190px;gap:16px">
+        <div style="position:relative;width:150px;height:150px">
+          <canvas id="impactDonut"></canvas>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent2)">49.96%</div>
+            <div style="font-size:10px;color:var(--muted)">Impacted</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:20px;font-size:11px">
+          <span style="color:var(--accent2)">● Yes 3,747</span>
+          <span style="color:var(--accent3)">● No 3,753</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications vs App Opens scatter-like bar -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Notifications & App Opens</div>
+          <div class="chart-subtitle">Average daily engagement metrics</div>
+        </div>
+        <span class="chip chip-green">Avg/day</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;margin-top:10px;padding:10px 0">
+        <div style="text-align:center">
+          <div style="font-family:'Syne',sans-serif;font-size:42px;font-weight:800;color:var(--accent5);line-height:1">134</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Avg Notifications / Day</div>
+          <div style="height:6px;background:var(--surface2);border-radius:4px;margin-top:10px;overflow:hidden">
+            <div style="width:67%;height:100%;background:linear-gradient(90deg,var(--accent5),var(--accent1));border-radius:4px"></div>
+          </div>
+        </div>
+        <div style="height:1px;background:var(--border)"></div>
+        <div style="text-align:center">
+          <div style="font-family:'Syne',sans-serif;font-size:42px;font-weight:800;color:var(--accent3);line-height:1">98</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Avg App Opens / Day</div>
+          <div style="height:6px;background:var(--surface2);border-radius:4px;margin-top:10px;overflow:hidden">
+            <div style="width:49%;height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent5));border-radius:4px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  PhoneAnalytics Dashboard · Smartphone Usage & Addiction Dataset · 7,500 records · Built with Chart.js
+</footer>
+
+</div><!-- /wrapper -->
+
+<script>
+Chart.defaults.color = '#6b7280';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+const COLORS = {
+  purple: '#6c63ff',
+  pink: '#ff6584',
+  green: '#43e97b',
+  yellow: '#f9ca24',
+  blue: '#00d2ff',
+  purple2: '#a78bfa',
+  orange: '#f97316',
+};
+
+// 1. Screen Time Distribution
+new Chart(document.getElementById('screenTimeDist'), {
+  type: 'bar',
+  data: {
+    labels: ['3–4h', '4–6h', '6–8h', '8–10h', '10–12h'],
+    datasets: [{
+      label: 'Users',
+      data: [868, 1672, 1616, 1629, 1715],
+      backgroundColor: [
+        'rgba(108,99,255,0.7)',
+        'rgba(108,99,255,0.75)',
+        'rgba(67,233,123,0.7)',
+        'rgba(255,101,132,0.7)',
+        'rgba(249,202,36,0.7)',
+      ],
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// 2. Time Donut
+new Chart(document.getElementById('timeDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Social Media', 'Work/Study', 'Gaming', 'Other'],
+    datasets: [{
+      data: [3.27, 3.24, 2.01, 0.97],
+      backgroundColor: [COLORS.purple, COLORS.pink, COLORS.green, COLORS.yellow],
+      borderWidth: 0,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// 3. Gender Chart
+new Chart(document.getElementById('genderChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Male', 'Female', 'Other'],
+    datasets: [{
+      data: [2553, 2461, 2486],
+      backgroundColor: [COLORS.purple, COLORS.pink, COLORS.green],
+      borderWidth: 0,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '60%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// 4. Addiction Donut
+new Chart(document.getElementById('addictionDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Severe', 'Moderate', 'Mild'],
+    datasets: [{
+      data: [2434, 2874, 1373],
+      backgroundColor: [COLORS.pink, COLORS.yellow, COLORS.green],
+      borderWidth: 0,
+      hoverOffset: 10,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// 5. Age group bar
+new Chart(document.getElementById('ageChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Under 18', '18–25', '26–35'],
+    datasets: [{
+      label: 'Avg Screen Time (h)',
+      data: [7.38, 7.47, 7.53],
+      backgroundColor: ['rgba(0,210,255,0.65)', 'rgba(108,99,255,0.65)', 'rgba(255,101,132,0.65)'],
+      borderRadius: 10,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 12 } } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { font: { size: 10 }, callback: v => v + 'h' },
+        min: 7.2, max: 7.7
+      }
+    }
+  }
+});
+
+// 6. Stress Chart
+new Chart(document.getElementById('stressChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Low', 'Medium', 'High'],
+    datasets: [{
+      label: 'Users',
+      data: [2503, 2437, 2560],
+      backgroundColor: [COLORS.green, COLORS.yellow, COLORS.pink],
+      borderRadius: 10,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+    }
+  }
+});
+
+// 7. Academic Impact Donut
+new Chart(document.getElementById('impactDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Impacted', 'Not Impacted'],
+    datasets: [{
+      data: [3747, 3753],
+      backgroundColor: [COLORS.pink, COLORS.green],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '72%',
+    plugins: { legend: { display: false } }
+  }
+});
+</script>
+</body>
+</html>
